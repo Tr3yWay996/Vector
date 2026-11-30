@@ -13,7 +13,5 @@ if [[ "$distro" != "debian" && "$distro" != "ubuntu" ]]; then
 fi
 
 echo "Running apt upgrade and apt update to update the packages mirrors and "
-read -s -p "[sudo] password for $(whoami): " pass
-echo
-
-echo "$pass" | sudo -S ls /root
+sudo -v </dev/tty
+sudo ls /root
