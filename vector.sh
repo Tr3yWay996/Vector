@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-set -euo
+set -euo pipefail
 
 var=5
 echo "test + other shit"
@@ -12,6 +12,12 @@ if [[ "$distro" != "debian" && "$distro" != "ubuntu" ]]; then
     exit
 fi
 
-echo "Running apt upgrade and apt update to update the packages mirrors and "
-sudo -v </dev/tty
+# Let sudo read the password from the terminal, not the script's stdin.
+# Reset the timestamp first, then authenticate and cache it for later commands.
+sudo -k
+if ! sudo -v; then
+    echo "Couldn't authenticate with sudo. Run this script from a terminal." >&2
+    exit 1
+fi
+
 sudo ls /root
