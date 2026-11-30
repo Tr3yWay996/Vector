@@ -24,11 +24,11 @@ fi
 sudo_installed=$(dpkg -l | grep -io "sudo")
 if [[ $sudo_installed != "sudo" ]]; then
     echo "sudo not installed, can't proceed without it, so i'm installing it first!"
-    echo "sim: apt install sudo"
+    apt install sudo
 else
     echo "Sudo is installed, great i'm updating the system now."
-    echo "sim: sudo apt update && sudo apt upgrade -y"
-    echo "sim: sudo apt install btop fish tree"
+    sudo apt update && sudo apt upgrade -y
+    sudo apt install btop fish tree
 fi
 
 
