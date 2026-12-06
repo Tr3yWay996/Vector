@@ -1,4 +1,6 @@
 #!/usr/bin/bash
+
+####### Old code, don't know if i'll re-use it in part or in full, but i keep it cuz its some logic that has been made already.... #######
 # user=$(whoami)
 #     if [[ $user != "root" ]]; then
 #         echo "Please execute this script as root! (When doing 'curl -fsSL script-link-ending-in.sh |' instead of just writing bash, write sudo in front; like this: 'curl -fsSL script-link-ending-in.sh | sudo bash')"
@@ -41,9 +43,31 @@
 #     esac
 # done
 
-# First thigns shown to the uszr
-if whiptail --title "V.E.C.T.R" \
-    --yesno "Welcome to VECTR, my unified sysadmin colab toolsuit built in bash, would you like to continue ?" 10 60 </dev/tty; then
+####### WHAT IS HERE EXEECUTES BEFORE ANYTHING ELSE, NOT TO LEAVE UNCOMENTED WHEN IN DEV ENV, CUZ IM ON CACHY NOT DEB NOR UBU #######
+#os_release=$(cat /etc/os-release)
+#distro=$(echo "$os_release" | grep -oP '(?<=^ID=).+' | tr -d '"')
+#echo "$distro"
+#if [[ "$distro" != "debian" && "$distro" != "ubuntu" ]]; then
+#    echo "This is not Debian or Ubuntu, idk what to do with it, if you are not my creator, then open an issue on the script repository:https://github.com/Tr3yWay996/Vector"
+#    exit
+#fi
+dialog() {
+    command dialog --keep-tite "$@"
+}
+
+user=$(whoami)
+if [[ $user != "root" ]]; then
+    echo "Please execute this script as root! (When doing 'curl -fsSL script-link-ending-in.sh |' instead of just writing bash, write sudo in front; like this: 'curl -fsSL script-link-ending-in.sh | sudo bash')"
+    echo ""
+    echo "Exiting..."
+    echo "Remove the # on the actual exit on prod version of the script ofc"
+    #exit
+fi
+
+####### dialog (aka settings) section of code now #######
+# First things shown to the user
+if dialog --title "V.E.C.T.R" \
+    --yesno "Welcome to V.E.C.T.R, my homelab management script built in bash, would you like to continue ?" 10 60 </dev/tty; then
     echo "Starting V.E.C.T.R..."
 else
     clear
@@ -52,56 +76,122 @@ else
 fi
 
 # Define submenus before the main menu calls them.
-action_menu() {
+post-install-actions() {
     local choice
     while true; do
-        choice=$(whiptail --title "Tools" \
-            --cancel-button "Back" \
-            --menu "Choose a tool:" 22 120 5 \
-            "Update" "| Fully updating the system the script is currently running on (apt update && upgrade -y)" \
-            "Name with spaces test" "| Test the menu with spaces" \
-            "Var print test" "| Printing variables, or in this case, booleans live in the code" \
-            "" ""\
-            "Enter super duper password" "| To set the password that i'll be using the run shi like sudo." \
-            3>&1 1>&2 2>&3 </dev/tty) || return 0
+        choice=$(
+            dialog --title "Post install specialized actions" \
+                --cancel-button "Back" \
+                --menu "Choose what you wanna do:" 22 150 5 \
+                "Update" "| Fully updating the system V.E.C.T.R is currently running on (apt update && upgrade -y)" \
+                "Install pacakges" "| Installs a list of packages that to bring more quality of life on newly installed machines" \
+                "Setup SSH" "| Installs your (my) public key on the system currently running V.E.C.T.R, (on the root user, ofc, otherwise where's the fun?!)" \
+                "Install docker" "| Installs docker and what it needs" \
+                "Install tailscale" "| Installs tailscale plus adds it to your (my) tailnet, idk how but i'll find out..." \
+                "Debug_var_print" "| Printing variables, or in this case, booleans live in the code" \
+                3>&1 1>&2 2>&3 </dev/tty
+        ) || return 0
 
         case "$choice" in
         Update)
-            sys_update=true
-            whiptail --msgbox "System update task selected!" 10 50 </dev/tty
+            if [[ $sys_update != true ]]; then
+                sys_update=true
+                dialog --msgbox "       Choice logged.\n       Update queed" 10 35
+            else
+                sys_update=false
+                dialog --msgbox "       Choice logged.\n       Update cancelled" 10 35
+            fi
             ;;
-        "Name with spaces test")
-            whiptail --msgbox "tree selected!" 10 50 </dev/tty
+        "Install pacakges")
+            install_packages=true
+            out=$(dialog --notags --checklist "       Choose packages to install" 12 40 0 \
+                fish "fish" on \
+                tree "tree" on \
+                ncdu "ncdu" on \
+                btop "btop" on \
+                lolcat "lolcat" off \
+                3>&1 1>&2 2>&3 </dev/tty) || continue
+
+            selected_packages=()
+            if [[ -n "$out" ]]; then
+                mapfile -t selected_packages <<<"$out"
+            fi
+            printf 'RAW: [%s]\n' "$out"
+            dialog --msgbox "     Update logged" 10 35
+            echo "zob humide"
             ;;
-        "Var print test")
-            whiptail --msgbox "sys_update value is: $sys_update \n super_duper_password value is: $super_duper_password" 10 50 </dev/tty
+
+        "Setup SSH")
+            if dialog --title "V.E.C.T.R" \
+                --yesno "I'm about to install the following ssh public key: \n[  $pubkey  ] \n\nto /root/.ssh/authorized_keys, we good on that ?" 14 55 </dev/tty; then
+                pubkey=$(curl https://github.com/Tr3yWay996.keys)
+                mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$pubkey" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
+            else
+                dialog --msgbox "Choice logged, you will explode :3" 10 35
+            fi
             ;;
-        "Enter super duper password")
-            super_duper_password=$(whiptail --passwordbox "Enter password:" 10 60 \
-                3>&1 1>&2 2>&3 </dev/tty) || return 0
+        "Install tailscale")
+            {
+                curl -fsSL https://tailscale.com/install.sh | sh
+            } 2>&1 | dialog \
+                --title "Installing tailscale" \
+                --programbox "Secnd line idk why" 100 150
+            ;;
+        "Install docker")
+            dialog --notags --checklist "Docker installation" 25 40 0 \
+                "element 1" "elm1" on
+            ;;
+        "Debug_var_print")
+            dialog --msgbox "sys_update: $sys_update\n install_packages: $install_packages" 10 85 </dev/tty
             ;;
         esac
     done
 }
+install-docker() {
+    dialog --msgbox "Welcome to the instalation of the docker stack. \nPlease choose which component you want to install:"
+    dialog --msgbox "Coming soon, (not done yet)"
+    echo "Coming soon"
+}
 # Main menu, at the end cuz it calls other parts of the script that needs to be registered BEFORE this one runs
 while true; do
-    choice=$(whiptail --title "V.E.C.T.R" \
+    choice=$(dialog --title "V.E.C.T.R" \
         --cancel-button "Exit" \
         --menu "What do you want to do?" 15 60 3 \
-        "tools" "Tools submenu" \
-        "about" "About VECTR" \
+        "1" "| Post install specialized actions" \
+        "2" "| Not availible just yet,iterally does nothing." \
+        "9" "| About VECTR" \
         3>&1 1>&2 2>&3 </dev/tty) || break
-
     case "$choice" in
-    tools)
-        action_menu
+    1)
+        post-install-actions
         ;;
-    about)
-        whiptail --msgbox "My homelab admin toolkit." 10 50 </dev/tty
+    2)
+        ;;
+    9)
+        dialog --msgbox "VECTR, (or also named V.E.C.T.R for coolness factor) is the bash project that i've started for the YSWS hackclub event called Bashed, so if you find this script outside of my Bashed project page, well done, you have succesfully found an artifact of my participation to the Bashed event! Apart from that, you can explore and use this script as normal." 15 65 </dev/tty
         ;;
     esac
 done
 
-echo "Configuration GUI exited, your preferences has been saved for the current run, in case you wanna re-see them or didn't read them while in the whiptail GUI:"
-echo "Var sys_update status is: $sys_update"
-echo "The super_safe_password is: $super_duper_password"
+####### Actual execution zone down here (where the real shit happen, even if you could technically make it in the dialog parts) #######
+if [[ $sys_update == true ]]; then
+    echo "Updating the mirror list, and upgrading all upgradable packages"
+    sudo_installed=$(dpkg -l | grep -io "sudo")
+    if [[ $sudo_installed != "sudo" ]]; then
+        echo "sudo is currently not installed, so i'm gonna be installing it first!"
+        echo "Sim: apt install sudo"
+        echo "Finished installing sudo"
+    fi
+    echo "Sim: sudo apt update && sudo apt upgrade -y"
+fi
+####
+if ((${#selected_packages[@]} > 0)); then
+    echo "Installing the following selected packages:"
+    printf ' %s\n' "${selected_packages[@]}"
+    echo "Sim: apt install ${selected_packages[*]}"
+    # As silly as this might seem, apt does support putting package names in quotes like
+    # this: apt install "fish" "tree" "ncdu" "btop" so in the end it doesn't do any erors
+else
+    echo "No packages selected for install, installing nothing (did you really just unselect the by default selected packages ? Right.)"
+fi
+####
