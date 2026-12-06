@@ -51,6 +51,16 @@
 #    echo "This is not Debian or Ubuntu, idk what to do with it, if you are not my creator, then open an issue on the script repository:https://github.com/Tr3yWay996/Vector"
 #    exit
 #fi
+#### Checks and installs dialog if not installed already ####
+dialog_installed=$(dpkg -l | grep -io "dialog")
+if [[ $dialog_installed != "sudo" ]]; then
+    echo -e "Dialog is currently not installed and it is responssible for 99% of how i work, without, i ain't! \nSo i'm installing it right now!"
+    apt install dialog
+    echo "Finished installing dialog, i can now finally execute!"
+fi
+echo "Sim: sudo apt update && sudo apt upgrade -y"
+
+####
 dialog() {
     command dialog --keep-tite "$@"
 }
