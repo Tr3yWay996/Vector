@@ -58,8 +58,6 @@ if [[ $dialog_installed != "sudo" ]]; then
     apt install dialog
     echo "Finished installing dialog, i can now finally execute!"
 fi
-echo "Sim: sudo apt update && sudo apt upgrade -y"
-
 ####
 dialog() {
     command dialog --keep-tite "$@"
