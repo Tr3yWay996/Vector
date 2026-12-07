@@ -172,9 +172,9 @@ post-install-actions() {
                     install -m 0755 -d /etc/apt/keyrings
                     curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
                         -o /etc/apt/keyrings/docker.asc
-                    chmod a+r /etc/keyring/docker.asc
+                    chmod a+r /etc/apt/keyring/docker.asc
 
-                    echo "Now adding the actual APT repo for docker..."
+                    echo "\nNow adding the actual APT repo for docker..."
 
                     cat >/etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
@@ -185,8 +185,9 @@ Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 
-                    echo "Now i will finally be able to install docker from the APT tool:"
-                    apt-get update && apt-get install -y docker-cd docker-cd-cli containerd.io \
+                    echo "\nNow i will finally be able to install docker from the APT tool:"
+                    apt-get update && apt-get install -y \
+                        docker-ce docker-ce-cli containerd.io \
                         docker-buildx-plugin docker-compose-plugin
                 } 2>&1 | dialog \
                     --title "Installing docker" \
