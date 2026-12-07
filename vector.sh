@@ -44,8 +44,11 @@
 # done
 
 ####### WHAT IS HERE EXEECUTES BEFORE ANYTHING ELSE, NOT TO LEAVE UNCOMENTED WHEN IN DEV ENV, CUZ IM ON CACHY NOT DEB NOR UBU #######
-#os_release=$(cat /etc/os-release)
-#distro=$(echo "$os_release" | grep -oP '(?<=^ID=).+' | tr -d '"')
+source /etc/os-release
+
+version_codename="$VERSION_CODENAME"
+distro="$ID"
+
 #echo "$distro"
 #if [[ "$distro" != "debian" && "$distro" != "ubuntu" ]]; then
 #    echo "This is not Debian or Ubuntu, idk what to do with it, if you are not my creator, then open an issue on the script repository:https://github.com/Tr3yWay996/Vector"
@@ -147,8 +150,48 @@ post-install-actions() {
                 --programbox "Secnd line idk why" 100 150
             ;;
         "Install docker")
-            dialog --notags --checklist "Docker installation" 25 40 0 \
-                "element 1" "elm1" on
+            case "$ID:$VERSION_CODENAME" in
+            debian:trixie | debian:bookworm | \
+                ubuntu:stonking | ubuntu:resolute | ubuntu:noble | ubuntu:jammy)
+                message="I've detected that you're currently running me on $PRETTY_NAME, so I'm gonna adapt to it when installing."
+                docker_supported=true
+                ;;
+            *)
+                message="I've detected that you're running me on $PRETTY_NAME.\n\nUnfortunately, Vector does not support installing Docker on this release!"
+                docker_supported=false
+                ;;
+            esac
+
+            if [[ $docker_supported == "true" ]]; then
+                dialog --title "Docker Installation" --msgbox "$message\n\nI will now actually make what's needed to install it!" 10 65
+                sleep 5s
+                {
+                    echo "Adding docker's gpg key..."
+                    apt-get update
+                    apt-get install -y ca-certificates curl
+                    install -m 0755 -d /etc/apt/keyrings
+                    curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
+                        -o /etc/apt/keyrings/docker.asc
+                    chmod a+r /etc/keyring/docker.asc
+
+                    echo "Now adding the actual APT repo for docker..."
+
+                    cat >/etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/${distro}
+Suites: ${version_codename}
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+                    echo "Now i will finally be able to install docker from the APT tool:"
+                    apt-get update && apt-get install -y docker-cd docker-cd-cli containerd.io \
+                        docker-buildx-plugin docker-compose-plugin
+                } 2>&1 | dialog \
+                    --title "Installing docker" \
+                    --programbox "Docker instalation process live output:" 100 150
+            fi
             ;;
         "Debug_var_print")
             dialog --msgbox "sys_update: $sys_update\n install_packages: $install_packages" 10 85 </dev/tty
