@@ -200,11 +200,6 @@ EOF
         esac
     done
 }
-install-docker() {
-    dialog --msgbox "Welcome to the instalation of the docker stack. \nPlease choose which component you want to install:"
-    dialog --msgbox "Coming soon, (not done yet)"
-    echo "Coming soon"
-}
 # Main menu, at the end cuz it calls other parts of the script that needs to be registered BEFORE this one runs
 while true; do
     choice=$(dialog --title "V.E.C.T.R" \
