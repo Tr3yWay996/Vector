@@ -106,12 +106,11 @@ post-install-actions() {
 
         case "$choice" in
         Update)
-            if [[ $sys_update != true ]]; then
-                sys_update=true
-                dialog --msgbox "       Choice logged.\n       Update queed" 10 35
+            if dialog --title "V.E.C.T.R" \
+                dialog --keep-tite --yesno "This will run \n\n##########################################\napt-get update && apt-get upgrade -y'\n##########################################\n\nDo you confirm execution ?" 12 50; then
+                apt-get update && apt-get upgrade -y
             else
-                sys_update=false
-                dialog --msgbox "       Choice logged.\n       Update cancelled" 10 35
+                dialog --msgbox "Okay, update cancelled" 15 20
             fi
             ;;
         "Install pacakges")
@@ -168,7 +167,7 @@ post-install-actions() {
                 {
                     echo "Adding docker's gpg key..."
                     apt-get update
-                    apt-get install -y ca-certificates curl
+                    apt-get install -y ca-certificates
                     install -m 0755 -d /etc/apt/keyrings
                     curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
                         -o /etc/apt/keyrings/docker.asc
@@ -222,16 +221,6 @@ while true; do
 done
 
 ####### Actual execution zone down here (where the real shit happen, even if you could technically make it in the dialog parts) #######
-if [[ $sys_update == true ]]; then
-    echo "Updating the mirror list, and upgrading all upgradable packages"
-    sudo_installed=$(dpkg -l | grep -io "sudo")
-    if [[ $sudo_installed != "sudo" ]]; then
-        echo "sudo is currently not installed, so i'm gonna be installing it first!"
-        echo "Sim: apt install sudo"
-        echo "Finished installing sudo"
-    fi
-    echo "Sim: sudo apt update && sudo apt upgrade -y"
-fi
 ####
 if ((${#selected_packages[@]} > 0)); then
     echo "Installing the following selected packages:"
