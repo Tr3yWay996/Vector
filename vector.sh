@@ -96,7 +96,7 @@ post-install-actions() {
                 --cancel-button "Back" \
                 --menu "Choose what you wanna do:" 22 150 5 \
                 "Update" "| Fully updating the system V.E.C.T.R is currently running on (apt update && upgrade -y)" \
-                "Install pacakges" "| Installs a list of packages that to bring more quality of life on newly installed machines" \
+                "Install pacakges" "| Installs a list of packages that aim to bring more quality of life on newly installed VCT's & M's" \
                 "Setup SSH" "| Installs your (my) public key on the system currently running V.E.C.T.R, (on the root user, ofc, otherwise where's the fun?!)" \
                 "Install docker" "| Installs docker and what it needs" \
                 "Install tailscale" "| Installs tailscale plus adds it to your (my) tailnet, idk how but i'll find out..." \
@@ -106,7 +106,7 @@ post-install-actions() {
 
         case "$choice" in
         Update)
-            if dialog --title "V.E.C.T.R" \
+            if dialog --title "Post install specialized actions" \
                 dialog --keep-tite --yesno "This will run \n\n##########################################\napt-get update && apt-get upgrade -y'\n##########################################\n\nDo you confirm execution ?" 12 50; then
                 apt-get update && apt-get upgrade -y
             else
@@ -128,17 +128,20 @@ post-install-actions() {
                 mapfile -t selected_packages <<<"$out"
             fi
             printf 'RAW: [%s]\n' "$out"
-            dialog --msgbox "     Update logged" 10 35
-            echo "zob humide"
+            dialog --msgbox "     Choice logged" 10 35
             ;;
 
         "Setup SSH")
             if dialog --title "V.E.C.T.R" \
-                --yesno "I'm about to install the following ssh public key: \n[  $pubkey  ] \n\nto /root/.ssh/authorized_keys, we good on that ?" 14 55 </dev/tty; then
+                --yesno "I'm about to install the following ssh public key: \n[  $pubkey  ] \n\nto /root/.ssh/authorized_keys, we good on that ?\n\nElse you can choose a custom pubkey with 'No', redo 'No' to exit" 14 55 </dev/tty; then
                 pubkey=$(curl https://github.com/Tr3yWay996.keys)
                 mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$pubkey" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
             else
-                dialog --msgbox "Choice logged, you will explode :3" 10 35
+                if dialog --title "V.E.C.T.R" \
+                --yesno "Enter your custom ssh pubkey to install" 14 55 </dev/tty; then
+                    custom_pub_key=$(dialog --textbox "Enter your pubkey" 14 55)
+                    
+                fi
             fi
             ;;
         "Install tailscale")
