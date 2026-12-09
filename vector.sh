@@ -129,8 +129,9 @@ post-install-actions() {
             if [[ -n "$out" ]]; then
                 mapfile -t selected_packages <<<"$out"
             fi
-            printf 'RAW: [%s]\n' "$out"
+            #printf 'RAW: [%s]\n' "$out"
             dialog --msgbox "     Choice logged" 10 35
+            choosen_packges=$(echo "$out" )
             ;;
 
         "Setup SSH")
@@ -139,9 +140,11 @@ post-install-actions() {
                 --yesno "I'm about to install the following ssh public key: \n[  $pubkey  ] \n\nto /root/.ssh/authorized_keys, we good on that ?\n\nElse you can choose a custom pubkey with 'No', redo 'No' to exit" 14 55 </dev/tty; then
                 mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$pubkey" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
             else
-                if dialog --title "V.E.C.T.R" \
-                    custom_pub_key=$(--inputbox "Enter your custom ssh pubkey to install" 14 55 </dev/tty); then
+                if custom_pub_key=$(dialog --output-fd 3 --title "V.E.C.T.R" \
+                --inputbox "Enter your custom ssh pubkey to install" 14 55 \
+                3>&1 1>/dev/tty </dev/tty); then
                     dialog --msgbox "custom_pub_key = $custom_pub_key" 20 55
+                    mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$custom_pub_key" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
                 else
                     dialog --msgbox "Cancelled ssh key installation!" 10 55
                 fi
@@ -203,7 +206,7 @@ EOF
             ;;
 
         "Debug_var_print")
-            dialog --msgbox "sys_update = $sys_update \ninstall_packages = $install_packages \ncustom_pub_key = $custom_pub_key \npubkey = $pubkey" 10 85 </dev/tty
+            dialog --msgbox "sys_update = $sys_update \ninstall_packages = $install_packages \ncustom_pub_key = $custom_pub_key \npubkey = $pubkey \nchoosen_packges = $choosen_packges" 10 85 </dev/tty
             ;;
 
         esac
