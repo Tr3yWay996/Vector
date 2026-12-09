@@ -109,7 +109,11 @@ post-install-actions() {
         Update)
             if dialog --title "Post install specialized actions" \
                 --yesno "This will run \n\n##########################################\napt-get update && apt-get upgrade -y'\n##########################################\n\nDo you confirm execution ?" 12 50 </dev/tty; then
-                apt-get update && apt-get upgrade -y
+                {
+                    apt-get update && apt-get upgrade -y
+                } 2>&1 | dialog \
+                    --title "Updating system" \
+                    --programbox "wow, live output :3" 100 150
             else
                 dialog --msgbox "Okay, deleting system32..." 10 30
             fi
@@ -131,7 +135,7 @@ post-install-actions() {
             fi
             #printf 'RAW: [%s]\n' "$out"
             dialog --msgbox "     Choice logged" 10 35
-            choosen_packges=$(echo "$out" )
+            choosen_packges=$(echo "$out")
             ;;
 
         "Setup SSH")
@@ -141,8 +145,8 @@ post-install-actions() {
                 mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$pubkey" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
             else
                 if custom_pub_key=$(dialog --output-fd 3 --title "V.E.C.T.R" \
-                --inputbox "Enter your custom ssh pubkey to install" 14 55 \
-                3>&1 1>/dev/tty </dev/tty); then
+                    --inputbox "Enter your custom ssh pubkey to install" 14 55 \
+                    3>&1 1>/dev/tty </dev/tty); then
                     mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$custom_pub_key" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
                     dialog --msgbox "Succesfully added the following public key to your root user auth_keys file: $custom_pub_key" 20 55
                 else
@@ -156,7 +160,7 @@ post-install-actions() {
                 curl -fsSL https://tailscale.com/install.sh | sh
             } 2>&1 | dialog \
                 --title "Installing tailscale" \
-                --programbox "Secnd line idk why" 100 150
+                --programbox "wow, live output :3" 100 150
             ;;
 
         "Install docker")
