@@ -55,8 +55,7 @@ distro="$ID"
 #    exit
 #fi
 #### Checks and installs dialog if not installed already ####
-dialog_installed=$(dpkg -l | grep -io "dialog")
-if [[ $dialog_installed != "dialog" ]]; then
+if [[ $(dpkg-query -W -f='${Status}' dialog 2>/dev/null) != "install ok installed" ]]; then
     echo -e "Dialog is currently not installed and it is responssible for 99% of how i work, without, i ain't! \nSo i'm installing it right now!"
     echo "y" | apt install dialog
     echo "Finished installing dialog, i can now finally execute!"
