@@ -103,16 +103,18 @@ post-install-actions() {
                 "Debug_var_print" "| Printing variables, or in this case, booleans live in the code" \
                 3>&1 1>&2 2>&3 </dev/tty
         ) || return 0
-
+        echo "test²"
         case "$choice" in
+
         Update)
             if dialog --title "Post install specialized actions" \
-                dialog --keep-tite --yesno "This will run \n\n##########################################\napt-get update && apt-get upgrade -y'\n##########################################\n\nDo you confirm execution ?" 12 50; then
+                --yesno "This will run \n\n##########################################\napt-get update && apt-get upgrade -y'\n##########################################\n\nDo you confirm execution ?" 12 50 </dev/tty; then
                 apt-get update && apt-get upgrade -y
             else
-                dialog --msgbox "Okay, update cancelled" 15 20
+                dialog --msgbox "Okay, deleting system32..." 10 30
             fi
             ;;
+
         "Install pacakges")
             install_packages=true
             out=$(dialog --notags --checklist "       Choose packages to install" 12 40 0 \
@@ -132,18 +134,20 @@ post-install-actions() {
             ;;
 
         "Setup SSH")
+            pubkey=$(curl https://github.com/Tr3yWay996.keys)
             if dialog --title "V.E.C.T.R" \
                 --yesno "I'm about to install the following ssh public key: \n[  $pubkey  ] \n\nto /root/.ssh/authorized_keys, we good on that ?\n\nElse you can choose a custom pubkey with 'No', redo 'No' to exit" 14 55 </dev/tty; then
-                pubkey=$(curl https://github.com/Tr3yWay996.keys)
                 mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$pubkey" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
             else
                 if dialog --title "V.E.C.T.R" \
-                --yesno "Enter your custom ssh pubkey to install" 14 55 </dev/tty; then
-                    custom_pub_key=$(dialog --textbox "Enter your pubkey" 14 55)
-                    
+                    custom_pub_key=$(--inputbox "Enter your custom ssh pubkey to install" 14 55 </dev/tty); then
+                    dialog --msgbox "custom_pub_key = $custom_pub_key" 20 55
+                else
+                    dialog --msgbox "Cancelled ssh key installation!" 10 55
                 fi
             fi
             ;;
+
         "Install tailscale")
             {
                 curl -fsSL https://tailscale.com/install.sh | sh
@@ -151,6 +155,7 @@ post-install-actions() {
                 --title "Installing tailscale" \
                 --programbox "Secnd line idk why" 100 150
             ;;
+
         "Install docker")
             case "$ID:$VERSION_CODENAME" in
             debian:trixie | debian:bookworm | \
@@ -196,9 +201,11 @@ EOF
                     --programbox "Docker instalation process live output:" 100 150
             fi
             ;;
+
         "Debug_var_print")
-            dialog --msgbox "sys_update: $sys_update\n install_packages: $install_packages" 10 85 </dev/tty
+            dialog --msgbox "sys_update = $sys_update \ninstall_packages = $install_packages \ncustom_pub_key = $custom_pub_key \npubkey = $pubkey" 10 85 </dev/tty
             ;;
+
         esac
     done
 }
