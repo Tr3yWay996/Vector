@@ -143,8 +143,8 @@ post-install-actions() {
                 if custom_pub_key=$(dialog --output-fd 3 --title "V.E.C.T.R" \
                 --inputbox "Enter your custom ssh pubkey to install" 14 55 \
                 3>&1 1>/dev/tty </dev/tty); then
-                    dialog --msgbox "custom_pub_key = $custom_pub_key" 20 55
                     mkdir -p /root/.ssh && chmod 700 /root/.ssh && echo "$custom_pub_key" >>/root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
+                    dialog --msgbox "Succesfully added the following public key to your root user auth_keys file: $custom_pub_key" 20 55
                 else
                     dialog --msgbox "Cancelled ssh key installation!" 10 55
                 fi
