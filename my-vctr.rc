@@ -33,7 +33,7 @@ use_shadow = ON
 use_colors = ON
 
 # Screen color
-screen_color = (CYAN,BLACK,ON)
+screen_color = (RED,BLACK,ON)
 
 # Shadow color
 shadow_color = (BLACK,BLUE,ON)
@@ -42,13 +42,13 @@ shadow_color = (BLACK,BLUE,ON)
 dialog_color = (CYAN,WHITE,OFF)
 
 # Dialog box title color
-title_color = (BLUE,WHITE,ON)
+title_color = (BLACK,WHITE,ON)
 
 # Dialog box border color
 border_color = (WHITE,WHITE,ON)
 
 # Active button color
-button_active_color = (WHITE,BLUE,ON)
+button_active_color = (GREEN,RED,ON)
 
 # Inactive button color
 button_inactive_color = dialog_color
@@ -60,7 +60,7 @@ button_key_active_color = button_active_color
 button_key_inactive_color = (RED,WHITE,OFF)
 
 # Active button label color
-button_label_active_color = (YELLOW,BLUE,ON)
+button_label_active_color = (YELLOW,RED,ON)
 
 # Inactive button label color
 button_label_inactive_color = (BLACK,WHITE,ON)

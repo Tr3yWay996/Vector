@@ -1,14 +1,5 @@
 #!/usr/bin/bash
 export DIALOGRC=my-vctr.rc
-set_theme_palette() {
-    printf '\033]4;0;#11111b\007'
-    printf '\033]4;1;#f38ba8\007'
-    printf '\033]4;2;#a6e3a1\007'
-    printf '\033]4;3;#f9e2af\007'
-    printf '\033]4;4;#313244\007'
-    printf '\033]4;5;#cba6f7\007'
-    printf '\033]4;6;#89b4fa'
-}
 ####### Old code, don't know if i'll re-use it in part or in full, but i keep it cuz its some logic that has been made already.... #######
 # user=$(whoami)
 #     if [[ $user != "root" ]]; then
