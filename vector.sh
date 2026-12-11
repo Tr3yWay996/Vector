@@ -43,12 +43,21 @@
 #     esac
 # done
 
-####### WHAT IS HERE EXEECUTES BEFORE ANYTHING ELSE, NOT TO LEAVE UNCOMENTED WHEN IN DEV ENV, CUZ IM ON CACHY NOT DEB NOR UBU #######
+####### WHAT IS HERE EXECUTES BEFORE ANYTHING ELSE, NOT TO LEAVE UNCOMMENTED WHEN IN DEV ENV, CUZ IM ON CACHY NOT DEB NOR UBU #######
 source /etc/os-release
 
 version_codename="$VERSION_CODENAME"
 distro="$ID"
 
+if systemd-detect-virt --container --quiet; then
+    is_container=true
+else
+    if systemd-detect-virt --vm --quiet; then
+        is_vm=true
+    else
+        is_baremetal=true
+    fi
+fi
 #echo "$distro"
 #if [[ "$distro" != "debian" && "$distro" != "ubuntu" ]]; then
 #    echo "This is not Debian or Ubuntu, idk what to do with it, if you are not my creator, then open an issue on the script repository:https://github.com/Tr3yWay996/Vector"
@@ -172,55 +181,60 @@ post-install-actions() {
             ;;
 
         "Install docker")
-            if [[ "$(systemd-detect-virt)" == "lxc" ]]; then
+            if [[ $is_container == true ]]; then
                 if ! unshare --mount --pid --fork --mount-proc true 2>/dev/null; then
-                    dialog --msgbox "Nesting is currently unavailible in this LXC, which means Docker won't work, so i cannot install it" 10 55
+                    nesting_not_setup=true
                 fi
-
-            else
-                case "$ID:$VERSION_CODENAME" in
-                debian:trixie | debian:bookworm | \
-                    ubuntu:stonking | ubuntu:resolute | ubuntu:noble | ubuntu:jammy)
-                    message="I've detected that you're currently running me on $PRETTY_NAME, so I'm gonna adapt to it when installing."
-                    docker_supported=true
-                    ;;
-                *)
-                    message="I've detected that you're running me on $PRETTY_NAME.\n\nUnfortunately, Vector does not support installing Docker on this release!"
-                    docker_supported=false
-                    ;;
-                esac
-
-                if [[ $docker_supported == "true" ]]; then
-                    dialog --title "Docker Installation" --msgbox "$message\n\nI will now actually make what's needed to install it!" 10 65
-                    sleep 5s
-                    {
-                        echo "Adding docker's gpg key..."
-                        apt-get update
-                        apt-get install -y ca-certificates
-                        install -m 0755 -d /etc/apt/keyrings
-                        curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
-                            -o /etc/apt/keyrings/docker.asc
-                        chmod a+r /etc/apt/keyring/docker.asc
-
-                        echo "\nNow adding the actual APT repo for docker..."
-
-                        cat >/etc/apt/sources.list.d/docker.sources <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/${distro}
-Suites: ${version_codename}
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-
-                        echo "\nNow i will finally be able to install docker from the APT tool:"
-                        apt-get update && apt-get install -y \
-                            docker-ce docker-ce-cli containerd.io \
-                            docker-buildx-plugin docker-compose-plugin
-                    } 2>&1 | dialog \
-                        --title "Installing docker" \
-                        --programbox "Docker instalation process live output:" 100 150
+                if [[ $nesting_not_setup == true ]]; then
+                    dialog --msgbox "Nesting is currently unavailable in this LXC, which means Docker won't work, so i cannot install it" 10 55
+                    continue
                 fi
+            fi
+            if [[ $is_container != true ]]; then
+                dialog --msgbox "I'm not being ran on an LXC / CT, so you are good to go and continue yay!" 10 55
+            fi
+            case "$ID:$VERSION_CODENAME" in
+            debian:trixie | debian:bookworm | \
+                ubuntu:stonking | ubuntu:resolute | ubuntu:noble | ubuntu:jammy)
+                message="I've detected that you're currently running me on $PRETTY_NAME, so I'm gonna adapt to it when installing."
+                docker_supported=true
+                ;;
+            *)
+                message="I've detected that you're running me on $PRETTY_NAME.\n\nUnfortunately, Vector does not support installing Docker on this release!"
+                docker_supported=false
+                ;;
+            esac
+
+            if [[ $docker_supported == "true" ]]; then
+                dialog --title "Docker Installation" --msgbox "$message\n\nI will now actually make what's needed to install it!" 10 65
+                sleep 5s
+                {
+                    echo "Adding docker's gpg key..."
+                    apt-get update
+                    apt-get install -y ca-certificates
+                    install -m 0755 -d /etc/apt/keyrings
+                    curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
+                        -o /etc/apt/keyrings/docker.asc
+                    chmod a+r /etc/apt/keyring/docker.asc
+
+                    echo "\nNow adding the actual APT repo for docker..."
+
+                    printf '%s\n' \
+                        "Types: deb" \
+                        "URIs: https://download.docker.com/linux/${distro}" \
+                        "Suites: ${version_codename}" \
+                        "Components: stable" \
+                        "Architectures: $(dpkg --print-architecture)" \
+                        "Signed-By: /etc/apt/keyrings/docker.asc" \
+                        >/etc/apt/sources.list.d/docker.sources
+
+                    echo "\nNow i will finally be able to install docker from the APT tool:"
+                    apt-get update && apt-get install -y \
+                        docker-ce docker-ce-cli containerd.io \
+                        docker-buildx-plugin docker-compose-plugin
+                } 2>&1 | dialog \
+                    --title "Installing docker" \
+                    --programbox "Docker instalation process live output:" 100 150
             fi
             ;;
 
@@ -231,13 +245,33 @@ EOF
         esac
     done
 }
+sys-mng-actions() {
+    local choice
+    while true; do
+        choice=$(
+            dialog --title "General system management actions" \
+                --cancel-button "Back" \
+                --menu "Choose what you wanna do:" 22 150 5 \
+                "Expand" "| For when you have expanded your VM drive, this will allow you to apply the change to the internal disk!" \
+                3>&1 1>&2 2>&3 </dev/tty
+        ) || return 0
+        echo "test²"
+        case "$choice" in
+
+        Example)
+
+            ;;
+        esac
+    done
+
+}
 # Main menu, at the end cuz it calls other parts of the script that needs to be registered BEFORE this one runs
 while true; do
     choice=$(dialog --title "V.E.C.T.R" \
         --cancel-button "Exit" \
         --menu "What do you want to do?" 15 60 3 \
         "1" "| Post install specialized actions" \
-        "2" "| Not availible just yet,iterally does nothing." \
+        "2" "| General system management actions" \
         "9" "| About VECTR" \
         3>&1 1>&2 2>&3 </dev/tty) || break
     case "$choice" in
@@ -245,6 +279,7 @@ while true; do
         post-install-actions
         ;;
     2)
+        sys-mng-actions
         ;;
     9)
         dialog --msgbox "VECTR, (or also named V.E.C.T.R for coolness factor) is the bash project that i've started for the YSWS hackclub event called Bashed, so if you find this script outside of my Bashed project page, well done, you have succesfully found an artifact of my participation to the Bashed event! Apart from that, you can explore and use this script as normal." 15 65 </dev/tty
