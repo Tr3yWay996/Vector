@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-export DIALOGRC=my-vctr.rc
+#export DIALOGRC=my-vctr.rc
 ####### Old code, don't know if i'll re-use it in part or in full, but i keep it cuz its some logic that has been made already.... #######
 # user=$(whoami)
 #     if [[ $user != "root" ]]; then
@@ -60,7 +60,6 @@ if [[ $(dpkg-query -W -f='${Status}' dialog 2>/dev/null) != "install ok installe
     echo "y" | apt install dialog
     echo "Finished installing dialog, i can now finally execute!"
 fi
-
 
 ####
 dialog() {
@@ -161,36 +160,51 @@ post-install-actions() {
             } 2>&1 | dialog \
                 --title "Installing tailscale" \
                 --programbox "wow, live output :3" 100 150
+
+            dialog --msgbox "Tailscale is now succesfully installed, finalizing, please wait..." 10 55
+            dev_net_tun=$(file /dev/net/tun)
+            if [[ $dev_net_tun == "/dev/net/tun: character special (10/200)" ]]; then
+                tun_setup=true
+            fi
+            if [[ $tun_setup != true ]]; then
+                dialog --msgbox "Be careful, you haven't setup /dev/net/tun on that CT / VM and you need this to actually be able to use Tailscale, or any things that makes and manages virtual network interfaces for the mater.. so if tailscale complains about tailscaled not running and that you can't start it, that's why, not from me! Otherwise it is installed." 11 55
+            fi
             ;;
 
         "Install docker")
-            case "$ID:$VERSION_CODENAME" in
-            debian:trixie | debian:bookworm | \
-                ubuntu:stonking | ubuntu:resolute | ubuntu:noble | ubuntu:jammy)
-                message="I've detected that you're currently running me on $PRETTY_NAME, so I'm gonna adapt to it when installing."
-                docker_supported=true
-                ;;
-            *)
-                message="I've detected that you're running me on $PRETTY_NAME.\n\nUnfortunately, Vector does not support installing Docker on this release!"
-                docker_supported=false
-                ;;
-            esac
+            if [[ "$(systemd-detect-virt)" == "lxc" ]]; then
+                if ! unshare --mount --pid --fork --mount-proc true 2>/dev/null; then
+                    dialog --msgbox "Nesting is currently unavailible in this LXC, which means Docker won't work, so i cannot install it" 10 55
+                fi
 
-            if [[ $docker_supported == "true" ]]; then
-                dialog --title "Docker Installation" --msgbox "$message\n\nI will now actually make what's needed to install it!" 10 65
-                sleep 5s
-                {
-                    echo "Adding docker's gpg key..."
-                    apt-get update
-                    apt-get install -y ca-certificates
-                    install -m 0755 -d /etc/apt/keyrings
-                    curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
-                        -o /etc/apt/keyrings/docker.asc
-                    chmod a+r /etc/apt/keyring/docker.asc
+            else
+                case "$ID:$VERSION_CODENAME" in
+                debian:trixie | debian:bookworm | \
+                    ubuntu:stonking | ubuntu:resolute | ubuntu:noble | ubuntu:jammy)
+                    message="I've detected that you're currently running me on $PRETTY_NAME, so I'm gonna adapt to it when installing."
+                    docker_supported=true
+                    ;;
+                *)
+                    message="I've detected that you're running me on $PRETTY_NAME.\n\nUnfortunately, Vector does not support installing Docker on this release!"
+                    docker_supported=false
+                    ;;
+                esac
 
-                    echo "\nNow adding the actual APT repo for docker..."
+                if [[ $docker_supported == "true" ]]; then
+                    dialog --title "Docker Installation" --msgbox "$message\n\nI will now actually make what's needed to install it!" 10 65
+                    sleep 5s
+                    {
+                        echo "Adding docker's gpg key..."
+                        apt-get update
+                        apt-get install -y ca-certificates
+                        install -m 0755 -d /etc/apt/keyrings
+                        curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
+                            -o /etc/apt/keyrings/docker.asc
+                        chmod a+r /etc/apt/keyring/docker.asc
 
-                    cat >/etc/apt/sources.list.d/docker.sources <<EOF
+                        echo "\nNow adding the actual APT repo for docker..."
+
+                        cat >/etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/${distro}
 Suites: ${version_codename}
@@ -199,13 +213,14 @@ Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 
-                    echo "\nNow i will finally be able to install docker from the APT tool:"
-                    apt-get update && apt-get install -y \
-                        docker-ce docker-ce-cli containerd.io \
-                        docker-buildx-plugin docker-compose-plugin
-                } 2>&1 | dialog \
-                    --title "Installing docker" \
-                    --programbox "Docker instalation process live output:" 100 150
+                        echo "\nNow i will finally be able to install docker from the APT tool:"
+                        apt-get update && apt-get install -y \
+                            docker-ce docker-ce-cli containerd.io \
+                            docker-buildx-plugin docker-compose-plugin
+                    } 2>&1 | dialog \
+                        --title "Installing docker" \
+                        --programbox "Docker instalation process live output:" 100 150
+                fi
             fi
             ;;
 
