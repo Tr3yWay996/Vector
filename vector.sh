@@ -237,7 +237,7 @@ post-install-actions() {
                         install -m 0755 -d /etc/apt/keyrings
                         curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
                             -o /etc/apt/keyrings/docker.asc
-                        chmod a+r /etc/apt/keyring/docker.asc
+                        chmod a+r /etc/apt/keyrings/docker.asc
 
                         echo "\nNow adding the actual APT repo for docker..."
 
