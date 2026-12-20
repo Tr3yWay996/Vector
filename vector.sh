@@ -116,7 +116,7 @@ post-install-actions() {
                 --cancel-button "Back" \
                 --menu "Choose what you wanna do:" 22 150 5 \
                 "Update" "| Fully updating the system V.C.T.R is currently running on (apt update && upgrade -y)" \
-                "Install pacakges" "| Installs a list of packages that aim to bring more quality of life on newly installed CT's & VM's" \
+                "Install packages" "| Installs a list of packages that aim to bring more quality of life on newly installed CT's & VM's" \
                 "Setup SSH" "| Installs your (my) public key on the system currently running V.C.T.R, (on the root user, ofc, otherwise where's the fun?!)" \
                 "Install docker" "| Installs docker and what it needs" \
                 "Install tailscale" "| Installs tailscale plus adds it to your (my) tailnet, idk how but i'll find out..." \
@@ -133,29 +133,47 @@ post-install-actions() {
                     apt-get update && apt-get upgrade -y
                 } 2>&1 | dialog \
                     --title "Updating system" \
-                    --programbox "wow, live output :3" 100 150
+                    --programbox "wow, live output :3" 80 150
             else
                 dialog --msgbox "Okay, deleting system32..." 10 30
             fi
             ;;
 
-        "Install pacakges")
-            install_packages=true
-            out=$(dialog --notags --checklist "       Choose packages to install" 12 40 0 \
-                fish "fish" on \
-                tree "tree" on \
-                ncdu "ncdu" on \
-                btop "btop" on \
-                lolcat "lolcat" off \
-                3>&1 1>&2 2>&3 </dev/tty) || continue
+        "Install packages")
+        #Old in-place archived logic code
+            # install_packages=true
+            # out=$(dialog --notags --checklist "       Choose packages to install" 12 40 0 \
+            #     fish "fish" on \
+            #     tree "tree" on \
+            #     ncdu "ncdu" on \
+            #     btop "btop" on \
+            #     lolcat "lolcat" off \
+            #     3>&1 1>&2 2>&3 </dev/tty) || continue
 
-            selected_packages=()
-            if [[ -n "$out" ]]; then
-                mapfile -t selected_packages <<<"$out"
+            # selected_packages=()
+            # if [[ -n "$out" ]]; then
+            #     mapfile -t selected_packages <<<"$out"
+            # fi
+            # #printf 'RAW: [%s]\n' "$out"
+            # dialog --msgbox "     Choice logged" 10 35
+            # choosen_packges=$(echo "$out")
+            dialog --msgbox "Please write in the list of packages you want me to install, in the next prompt, write the name without typo so i can find them without issues thanks!" 12 55
+            packages_list=$(dialog --output-fd 3 --title "V.C.T.R" \
+                    --inputbox "Enter the packages, by name, separated by a space." 14 55 \
+                    3>&1 1>/dev/tty </dev/tty) || continue;
+            if dialog --yesno "Okay, received, you want me to install the following packages:\n\n$packages_list\n\nIs that correct ?" 15 55 </dev/tty; then
+                {
+                    echo -e "Okay, i'll start the installation in 5 seconds now!"
+                    sleep 5
+                    # shellcheck disable=SC2086
+                    apt-get install -y $packages_list
+                    echo -e "\n\nInstallation finished, hopefully successfully too!"
+                } 2>&1 | dialog \
+                --title "Installing your packages for you!" \
+                --programbox "Live output, wow :3" 80 150
+            else
+                dialog --msgbox "Operation cancelled, you will explode :3" 5 55
             fi
-            #printf 'RAW: [%s]\n' "$out"
-            dialog --msgbox "     Choice logged" 10 35
-            choosen_packges=$(echo "$out")
             ;;
 
         "Setup SSH")
@@ -183,7 +201,7 @@ post-install-actions() {
                     curl -fsSL https://tailscale.com/install.sh | sh
                 } 2>&1 | dialog \
                     --title "Installing tailscale" \
-                    --programbox "wow, live output :3" 100 150
+                    --programbox "wow, live output :3" 80 150
 
                 dialog --msgbox "Tailscale is now succesfully installed, finalizing, please wait..." 10 55
                 dev_net_tun=$(file /dev/net/tun)
@@ -235,7 +253,7 @@ post-install-actions() {
                         apt-get update
                         apt-get install -y ca-certificates
                         install -m 0755 -d /etc/apt/keyrings
-                        curl -fsSl "https://download.docker.com/linux/${distro}/gpg" \
+                        curl -fsSL "https://download.docker.com/linux/${distro}/gpg" \
                             -o /etc/apt/keyrings/docker.asc
                         chmod a+r /etc/apt/keyrings/docker.asc
 
@@ -256,7 +274,7 @@ post-install-actions() {
                             docker-buildx-plugin docker-compose-plugin
                     } 2>&1 | dialog \
                         --title "Installing docker" \
-                        --programbox "Docker instalation process live output:" 100 150
+                        --programbox "Docker instalation process live output:" 80 150
                 fi
             else
                 dialog --msgbox "Operation cancelled, you will explode :3" 5 55
@@ -278,14 +296,17 @@ sys-mng-actions-vm() {
                 --cancel-button "Back" \
                 --menu "Choose what you wanna do:" 22 150 5 \
                 "Expand" "| For when you have expanded your VM drive, this will allow you to apply the change to the internal disk!" \
-                "Install guest agent" "| In case you would want to install the QEMU Guest Agent on your virtual machine"
+                "Install guest agent" "| In case you would want to install the QEMU Guest Agent on your virtual machine"\
             3>&1 1>&2 2>&3 </dev/tty
         ) || return 0
         echo "test²"
         case "$choice" in
 
         Expand)
-            dialog --msgbox "does nothing" 10 55
+            if dialog --title "V.C.T.R" \
+            --yesno "This option should only be used if you have expanded the guest disk on proxmox and want to apply it on the guest itself now." 12 55 </dev/tty; then
+                dialog --msgbox "Coming soon" 5 55
+            fi
             ;;
         "Install guest agent")
             qemu_agent_test_output=$(
@@ -297,9 +318,9 @@ sys-mng-actions-vm() {
             else
                 if [[ $qemu_agent_test_output == 0 ]]; then
                     if dialog --title "V.C.T.R" \
-                        --yesno "You are about to allow me to install, start, and to finish, enable the qemu-guest-agent, do you confirm ?" 5 55 </dev/tty; then
+                        --yesno "You are about to allow me to install, start, and to finish, enable the qemu-guest-agent, do you confirm ?" 9 55 </dev/tty; then
                         {
-                            apt-get update && apt-get install qemu-guest-agent
+                            apt-get update && apt-get install -y qemu-guest-agent
                             echo "Waiting 5 seconds to be sure..."
                             sleep 5
                             echo "Starting the guest agent now..."
@@ -311,7 +332,7 @@ sys-mng-actions-vm() {
                             echo "Task finished!"
                         } 2>&1 | dialog \
                             --title "Installing qemu-guest-agent, please wait..." \
-                            --programbox "Wow, live output :3" 100 150
+                            --programbox "Wow, live output :3" 80 150
                     fi
                 fi
             fi
@@ -391,16 +412,18 @@ while true; do
         ;;
     esac
 done
-
+#20/12/2026 18:41: 06
+#Don't listen to old me, i was crazy back then, the real "execution zone" is up here in the dialog program-boxes..smh
+#↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓↓
 ####### Actual execution zone down here (where the real shit happen, even if you could technically make it in the dialog parts) #######
 ####
-if ((${#selected_packages[@]} > 0)); then
-    echo "Installing the following selected packages:"
-    printf ' %s\n' "${selected_packages[@]}"
-    echo "Sim: apt install ${selected_packages[*]}"
-    # As silly as this might seem, apt does support putting package names in quotes like
-    # this: apt install "fish" "tree" "ncdu" "btop" so in the end it doesn't do any erors
-else
-    echo "No packages selected for install, installing nothing (did you really just unselect the by default selected packages ? Right.)"
-fi
+# if ((${#selected_packages[@]} > 0)); then
+#     echo "Installing the following selected packages:"
+#     printf ' %s\n' "${selected_packages[@]}"
+#     echo "Sim: apt install ${selected_packages[*]}"
+#     # As silly as this might seem, apt does support putting package names in quotes like
+#     # this: apt install "fish" "tree" "ncdu" "btop" so in the end it doesn't do any erors
+# else
+#     echo "No packages selected for install, installing nothing (did you really just unselect the by default selected packages ? Right.)"
+# fi
 ####
